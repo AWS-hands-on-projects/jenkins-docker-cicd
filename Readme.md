@@ -96,93 +96,46 @@ The main objectives are:
 - Automate remote deployment to Amazon EC2 using SSH.
 - Validate the complete workflow through an end-to-end deployment test.
 
+
 ## 4. Architecture Overview
 
-The solution consists of four main components:
-
-- **GitHub:** Source code repository and webhook event source.
-- **Jenkins:** CI/CD orchestration server running on a local Linux machine.
-- **Docker Hub:** Container image registry.
-- **AWS EC2:** Remote application hosting environment.
+The solution integrates GitHub, Jenkins, ngrok, Docker Hub and AWS EC2 to automate the application delivery lifecycle.
 
 ### 4.1 Architecture Diagram
 
-```text
-                    Developer
-                        |
-                        |
-                     git push
-                        |
-                        v
-                 GitHub Repository
-                        |
-                        |
-                  Webhook Event
-                        |
-                        v
-                 ngrok HTTPS Tunnel
-                        |
-                        |
-                  Forward Request
-                        |
-                        v
-                Jenkins (Local Linux)
-                        |
-              -----------------------
-              |                     |
-              v                     |
-        Checkout Source             |
-              |                     |
-              v                     |
-       Setup Python Environment     |
-              |                     |
-              v                     |
-          Run pytest                |
-              |                     |
-              v                     |
-        Build Docker Image          |
-              |                     |
-              v                     |
-         Docker Hub                 |
-              |                     |
-              |                     |
-              v                     |
-       Published Image              |
-              |                     |
-              |                     |
-              v                     |
-          AWS EC2 <-----------------|
-              |
-              | SSH Deployment
-              |
-              v
-       Pull Docker Image
-              |
-              v
-       Stop Old Container
-              |
-              v
-       Start New Container
-              |
-              v
-       Flask Application
-              |
-              |
-         Port 5000
-```
+The following diagram illustrates the overall CI/CD architecture and the interactions between the different components.
 
-### 4.2 Application Deployment Flow
+![Jenkins CI/CD Architecture](https://raw.githubusercontent.com/AWS-hands-on-projects/jenkins-docker-cicd/master/docs/images/1.architecture.png)
 
-1. A developer pushes application changes to GitHub.
-2. GitHub sends a webhook event to the Jenkins public ngrok endpoint.
-3. ngrok forwards the HTTPS request to the locally running Jenkins server.
-4. Jenkins checks out the latest repository revision.
+### 4.2 Architecture Components
+
+| Component | Responsibility |
+|---|---|
+| Developer | Pushes application changes to GitHub |
+| GitHub | Stores source code and sends webhook events |
+| ngrok | Provides public HTTPS connectivity to local Jenkins |
+| Jenkins | Orchestrates the CI/CD pipeline |
+| Docker Hub | Stores versioned Docker images |
+| AWS EC2 | Hosts and runs the containerised application |
+| SSH | Enables Jenkins to execute remote deployment commands |
+
+### 4.3 Application Deployment Workflow
+
+1. A developer pushes code changes to the GitHub repository.
+2. GitHub sends a webhook event to the public ngrok endpoint.
+3. ngrok forwards the request to the locally hosted Jenkins server.
+4. Jenkins checks out the latest source code.
 5. The pipeline prepares the Python environment and installs dependencies.
 6. Automated tests are executed using pytest.
 7. Jenkins builds the Docker image.
 8. The image is published to Docker Hub using versioned and `latest` tags.
 9. Jenkins connects to the AWS EC2 instance using SSH.
-10. EC2 pulls the updated image and replaces the running application container.
+10. EC2 pulls the updated image, replaces the existing container and starts the updated Flask application.
+
+This architecture separates source code management, pipeline automation, container image storage and application hosting.
+
+
+
 
 ## 5. Technology Stack
 
