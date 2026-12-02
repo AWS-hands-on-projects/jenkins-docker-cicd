@@ -1,158 +1,86 @@
-
----
-
-# **AUTOMATIC BUILDING, TESTING, AND DEPLOYMENT OF A MICROSERVICE-BASED APPLICATION USING JENKINS (CI/CD)**
-
-## **Step 1: Project Structure**
-
-Organize your project like this:
-
-```
-myapp/
-│
-├── app.py or main.py         # Flask or FastAPI entry point
-├── requirements.txt          # Python dependencies
-├── tests/                    # Automated test files
-│   └── test_app.py
-├── Dockerfile                # Container configuration
-├── Jenkinsfile               # CI/CD pipeline definition
-└── README.md
-```
-
----
-
-## **Step 2: Write a Dockerfile**
-
-You only need **one Dockerfile**, which works for Flask or FastAPI by adjusting the CMD:
-See 'Dockerfile'
-
-> Tip: You can toggle CMD based on the framework you use.
-
----
-
-## **Step 3: Write a Jenkinsfile**
-
-This Jenkinsfile handles **build → test → Docker build → deploy**:
-
-* See Jenkinsfile
-
----
-
-## **Step 4: Key Points**
-
-1. **Virtual Environment**
-
-   * Keeps Python dependencies isolated:
-
-     ```bash
-     python3 -m venv venv
-     . venv/bin/activate
-     ```
-
-2. **Testing**
-
-   * Run tests with `pytest`
-   * Save results for Jenkins UI: `--junitxml=test-results.xml`
-
-3. **Docker Build & Push**
-# Automated CI/CD Pipeline for a Python Flask Application Using Jenkins
+# Jenkins CI/CD – Automated Docker Build, Testing and Deployment on AWS EC2
 
 ## 1. Project Overview
 
-This project implements an automated Continuous Integration and Continuous Deployment (CI/CD) pipeline using **Jenkins, GitHub, Docker Hub and Amazon EC2**.
+This project implements an automated Continuous Integration and Continuous Deployment (CI/CD) pipeline for a Python Flask application using **Jenkins, GitHub, Docker, Docker Hub, and Amazon EC2**.
 
-The pipeline automates the application delivery lifecycle, from source code changes to deployment on an AWS EC2 instance.
+Whenever changes are pushed to the GitHub repository, a webhook triggers Jenkins. Jenkins checks out the latest source code, prepares the Python environment, executes automated tests, builds a Docker image, and publishes the image to Docker Hub.
 
-Whenever a developer pushes changes to the GitHub repository, a GitHub webhook triggers Jenkins. Jenkins checks out the latest source code, prepares the Python environment, executes automated tests, builds a Docker image, publishes it to Docker Hub and deploys the updated application to an EC2 instance.
+After successfully publishing the image, Jenkins connects to an AWS EC2 instance through SSH, pulls the latest image, and deploys the updated application as a Docker container.
 
-The project demonstrates how to integrate source control, automation, containerisation and AWS infrastructure to establish a repeatable application deployment workflow.
+The project demonstrates how to automate the application delivery process from source-code changes to deployment on a cloud-hosted server.
 
 ## 2. Business Scenario
 
-A development team maintains a Python Flask application that requires regular updates and bug fixes.
+A small development team maintains a Python-based web application hosted on an AWS EC2 instance.
 
-Initially, application updates involve manual testing, packaging and deployment. This process is time-consuming and increases the risk of deployment errors.
+Initially, application updates require several manual steps:
 
-The team wants to introduce an automated CI/CD solution that:
+- Connecting to the server.
+- Updating the application source code.
+- Installing dependencies.
+- Running tests.
+- Building a new Docker image.
+- Replacing the running application container.
 
-- Automatically detects source code changes.
-- Executes automated tests before deployment.
-- Packages the application into a Docker image.
-- Publishes versioned images to a container registry.
-- Deploys the updated application to AWS EC2.
+This process is time-consuming and can lead to inconsistent deployments.
 
-Jenkins is introduced as the central automation server to coordinate these activities.
+To improve the deployment process, the team introduces a Jenkins-based CI/CD pipeline that automates testing, container image creation, publishing, and deployment.
+
+Developers can now push changes to GitHub and let the pipeline handle the application delivery process.
 
 ## 3. Project Objectives
 
-The main objectives are:
+The main objectives of this project are:
 
-- Implement a Jenkins Declarative Pipeline.
-- Integrate GitHub with Jenkins using webhooks.
-- Configure webhook connectivity to a locally hosted Jenkins server.
-- Automate Python application testing using pytest.
-- Build and publish Docker images to Docker Hub.
-- Configure secure credential management in Jenkins.
-- Automate remote deployment to Amazon EC2 using SSH.
-- Validate the complete workflow through an end-to-end deployment test.
-
+- Automate application builds using Jenkins.
+- Integrate GitHub with Jenkins through webhooks.
+- Execute automated Python tests during the pipeline.
+- Containerise the Flask application using Docker.
+- Publish Docker images to Docker Hub.
+- Automate application deployment to AWS EC2 using SSH.
+- Replace existing application containers with updated versions.
+- Demonstrate an end-to-end CI/CD workflow.
 
 ## 4. Architecture Overview
 
-The solution integrates GitHub, Jenkins, ngrok, Docker Hub and AWS EC2 to automate the application delivery lifecycle.
+The architecture consists of a local Jenkins server, GitHub as the source-code repository, Docker Hub as the container image registry, and an AWS EC2 instance hosting the application.
 
-### 4.1 Architecture Diagram
-
-The following diagram illustrates the overall CI/CD architecture and the interactions between the different components.
+### Architecture Diagram
 
 ![Jenkins CI/CD Architecture](https://raw.githubusercontent.com/AWS-hands-on-projects/jenkins-docker-cicd/master/docs/images/1.architecture.png)
 
-### 4.2 Architecture Components
+### Workflow
 
-| Component | Responsibility |
-|---|---|
-| Developer | Pushes application changes to GitHub |
-| GitHub | Stores source code and sends webhook events |
-| ngrok | Provides public HTTPS connectivity to local Jenkins |
-| Jenkins | Orchestrates the CI/CD pipeline |
-| Docker Hub | Stores versioned Docker images |
-| AWS EC2 | Hosts and runs the containerised application |
-| SSH | Enables Jenkins to execute remote deployment commands |
-
-### 4.3 Application Deployment Workflow
-
-1. A developer pushes code changes to the GitHub repository.
-2. GitHub sends a webhook event to the public ngrok endpoint.
-3. ngrok forwards the request to the locally hosted Jenkins server.
-4. Jenkins checks out the latest source code.
-5. The pipeline prepares the Python environment and installs dependencies.
-6. Automated tests are executed using pytest.
-7. Jenkins builds the Docker image.
-8. The image is published to Docker Hub using versioned and `latest` tags.
-9. Jenkins connects to the AWS EC2 instance using SSH.
-10. EC2 pulls the updated image, replaces the existing container and starts the updated Flask application.
-
-This architecture separates source code management, pipeline automation, container image storage and application hosting.
-
-
-
+1. **Developer pushes code:** A developer pushes application changes to the GitHub repository.
+2. **GitHub webhook:** GitHub sends an HTTP POST request to the Jenkins webhook endpoint.
+3. **ngrok tunnel:** The webhook request reaches the locally hosted Jenkins server through the public HTTPS tunnel provided by ngrok.
+4. **Jenkins pipeline starts:** Jenkins detects the repository event and starts the configured pipeline.
+5. **Source checkout:** Jenkins checks out the latest application source code.
+6. **Environment setup:** Jenkins creates a Python virtual environment and installs the required dependencies.
+7. **Automated testing:** Jenkins executes the application tests using pytest and publishes the test results.
+8. **Docker build:** Jenkins builds a Docker image containing the Flask application and its dependencies.
+9. **Image publishing:** Jenkins authenticates with Docker Hub and pushes the image using the configured version tag and the `latest` tag.
+10. **Remote deployment:** Jenkins connects to the AWS EC2 instance using SSH.
+11. **Container update:** The EC2 instance pulls the latest Docker image, replaces the existing application container, and starts the updated container.
+12. **Application access:** The deployed Flask application is accessible through the EC2 instance's public address.
 
 ## 5. Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python 3.11 | Application development |
-| Flask | Python web application framework |
+| Python | Application development |
+| Flask | Web application framework |
 | pytest | Automated application testing |
-| Git | Version control |
-| GitHub | Source code hosting and webhook integration |
-| Jenkins | CI/CD automation |
-| ngrok | Public HTTPS tunnel to local Jenkins |
+| Jenkins | CI/CD pipeline automation |
+| GitHub | Source-code management |
+| GitHub Webhooks | Pipeline triggering |
+| ngrok | Public HTTPS access to local Jenkins |
 | Docker | Application containerisation |
 | Docker Hub | Container image registry |
-| AWS EC2 | Remote application hosting |
-| SSH | Secure remote deployment |
-| Linux | Jenkins and application execution environments |
+| Amazon EC2 | Application hosting |
+| SSH | Remote deployment |
+| Linux | Jenkins and application server environments |
 
 ## 6. Repository Structure
 
@@ -160,206 +88,227 @@ This architecture separates source code management, pipeline automation, contain
 jenkins-docker-cicd/
 │
 ├── app/
-│   └── app.py                  # Flask application
+│   └── app.py
 │
 ├── tests/
-│   └── test_app.py             # Automated application tests
+│   └── test_app.py
 │
 ├── docs/
-│   └── Project_Report.md       # Detailed project documentation
+│   ├── images/
+│   │   └── 1.architecture.png
+│   │
+│   └── Project_Report.md
 │
-├── requirements.txt            # Python dependencies
-├── Dockerfile                  # Docker image configuration
-├── Jenkinsfile                 # Jenkins Declarative Pipeline
-└── README.md                   # Project overview and setup
+├── requirements.txt
+├── Dockerfile
+├── Jenkinsfile
+└── README.md
 ```
+
+### Important Files
+
+| File | Description |
+|---|---|
+| `app/app.py` | Main Flask application |
+| `tests/test_app.py` | Automated application tests |
+| `requirements.txt` | Python dependencies |
+| `Dockerfile` | Instructions for building the application image |
+| `Jenkinsfile` | Defines the Jenkins CI/CD pipeline |
+| `docs/Project_Report.md` | Detailed project implementation report |
+| `docs/images/1.architecture.png` | CI/CD architecture diagram |
 
 ## 7. Application Containerisation
 
-The Flask application is packaged into a Docker image using the official Python 3.11 Slim base image.
+The Flask application is packaged into a Docker image to provide a consistent runtime environment.
 
-The Dockerfile:
+The Dockerfile uses the official Python 3.11 slim image as its base.
 
-- Defines the Python runtime environment.
-- Installs the application dependencies.
-- Copies the application source code.
-- Exposes application port 5000.
-- Starts the Flask application.
+### Dockerfile
 
-The resulting image is published to Docker Hub and deployed to the EC2 instance.
+```dockerfile
+# Use official Python image
+FROM python:3.11-slim
 
-### 7.1 Build Docker Image
+# Set working directory
+WORKDIR /app
 
-```bash
-docker build -t egamor/jenkins-flask-app:3 .
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy project files
+COPY . .
+
+# Expose port
+EXPOSE 5000
+
+# Start the Flask app
+CMD ["python", "app/app.py"]
 ```
 
-### 7.2 Run Locally
+### Container Configuration
 
-```bash
-docker run -d \
-  --name flask-app \
-  -p 5000:5000 \
-  egamor/jenkins-flask-app:3
-```
+- **Base image:** `python:3.11-slim`
+- **Working directory:** `/app`
+- **Application:** Flask
+- **Container port:** `5000`
+- **Startup command:** `python app/app.py`
 
-Verify the running container:
+The Docker image contains the application source code and its required Python dependencies.
 
-```bash
-docker ps
-```
+During deployment, the container port is mapped to port `5000` on the EC2 host.
 
-## 8. Jenkins CI/CD Pipeline
+## 8. CI/CD Pipeline – Jenkins
 
 The CI/CD workflow is defined in the `Jenkinsfile` using Jenkins Declarative Pipeline syntax.
 
-### 8.1 Pipeline Stages
+The pipeline automates the application delivery process through the following stages.
 
-| Stage | Description |
-|---|---|
-| Checkout | Retrieves application source code from GitHub |
-| Setup & Build | Creates a Python virtual environment and installs dependencies |
-| Run Tests | Executes automated tests using pytest |
-| Debug Branch | Displays the current branch information |
-| Build Docker Image | Builds the application Docker image |
-| Push Docker Image | Authenticates with Docker Hub and publishes the image |
-| Deploy | Connects to EC2 using SSH and deploys the updated container |
+### 8.1 Checkout
 
-### 8.2 Docker Image Versioning
+Jenkins checks out the application source code from the configured GitHub repository using the `checkout scm` step.
+
+### 8.2 Setup & Build
+
+Jenkins prepares the Python environment:
+
+- Creates a Python virtual environment.
+- Upgrades pip.
+- Installs the dependencies listed in `requirements.txt`.
+
+### 8.3 Run Tests
+
+The pipeline executes automated tests using pytest.
+
+Test results are generated in JUnit XML format and published in Jenkins using the JUnit reporting step.
+
+### 8.4 Debug Branch
+
+This stage prints the `BRANCH_NAME` environment variable to the Jenkins console log for debugging purposes.
+
+It does not enforce a branch-specific deployment condition.
+
+### 8.5 Build Docker Image
+
+Jenkins builds the Docker image using the Dockerfile in the repository.
+
+The configured image name is:
+
+```text
+egamor/jenkins-flask-app:3
+```
+
+The build log is archived as a Jenkins build artifact.
+
+### 8.6 Push Docker Image
+
+Jenkins authenticates with Docker Hub using credentials stored in Jenkins Credentials Manager.
 
 The pipeline publishes two image tags:
-
-- A version-specific tag to identify the application image.
-- A `latest` tag to identify the most recently published image.
-
-Example:
 
 ```text
 egamor/jenkins-flask-app:3
 egamor/jenkins-flask-app:latest
 ```
 
-### 8.3 Jenkins Credentials
+Docker Hub credentials are accessed through Jenkins' `withCredentials` mechanism rather than being hardcoded into the pipeline.
 
-The following credentials are configured in Jenkins Credentials Manager:
+The push log is archived as a Jenkins build artifact.
 
-| Credential ID | Purpose |
-|---|---|
-| `dockerhub-creds` | Docker Hub username and password |
-| `server-ssh-key` | SSH private key for EC2 access |
+### 8.7 Deploy to AWS EC2
 
-Credentials are injected into pipeline execution using Jenkins credential management mechanisms rather than being hardcoded into the pipeline.
+After publishing the image, Jenkins connects to the configured EC2 host using SSH.
+
+The deployment process performs the following operations:
+
+1. Pulls the latest Docker image from Docker Hub.
+2. Stops the existing container named `flask-app`, if present.
+3. Removes the existing container, if present.
+4. Starts a new container using the latest image.
+
+The application container is started with the following port mapping:
+
+```bash
+docker run -d \
+  --name flask-app \
+  -p 5000:5000 \
+  e gamor/jenkins-flask-app:latest
+```
+
+**Note:** The actual image name is `egamor/jenkins-flask-app:latest`.
+
+The EC2 deployment target is configurable through the Jenkins pipeline parameter `ec2_host`.
 
 ## 9. GitHub Webhook Integration
 
-### 9.1 Networking Challenge
+GitHub webhooks are used to trigger Jenkins automatically whenever changes are pushed to the repository.
 
-Jenkins was initially installed on a local Linux machine within a private network.
+### Webhook Configuration
 
-GitHub is a public cloud service and cannot directly send webhook requests to a Jenkins instance that is only accessible through a private IP address.
+The Jenkins server runs locally and is not directly accessible from the public internet.
 
-The challenge was to establish secure external connectivity without exposing the local Jenkins server directly to the internet.
+To enable GitHub to communicate with Jenkins, an ngrok HTTPS tunnel is used.
 
-### 9.2 Initial Attempt: Router Port Forwarding
+The tunnel forwards external HTTPS requests to the local Jenkins service running on port `8080`.
 
-Port forwarding was initially configured on the home router to forward incoming traffic to the Jenkins host.
-
-However, Jenkins remained unreachable from the internet.
-
-Further investigation indicated that the ISP restricted inbound connections on ports other than 80 and 443.
-
-Reconfiguring Jenkins to use these ports was not selected because of potential conflicts with existing services and additional security considerations.
-
-### 9.3 Final Solution: ngrok Tunnel
-
-ngrok was introduced to establish a public HTTPS tunnel to the locally hosted Jenkins service.
-
-Setup:
-
-1. Register on the ngrok platform.
-2. Obtain an authentication token.
-3. Install ngrok on the local Linux machine.
-4. Configure the authentication token.
-5. Start the tunnel.
+Example:
 
 ```bash
 ngrok http 8080
 ```
 
-ngrok generates a public HTTPS endpoint that forwards incoming requests to Jenkins on local port 8080.
+ngrok provides a public HTTPS forwarding address.
 
-### 9.4 GitHub Webhook Configuration
+This address is configured in the GitHub repository under:
 
-The generated ngrok HTTPS endpoint was configured as the GitHub webhook payload URL.
+**Settings → Webhooks → Add webhook**
 
-Example:
+The webhook configuration uses:
 
-```text
-https://<ngrok-id>.ngrok.io/github-webhook/
-```
+- **Payload URL:** `<NGROK-HTTPS-URL>/github-webhook/`
+- **Content type:** `application/json`
+- **Events:** Push events
 
-Webhook configuration:
+When a developer pushes changes, GitHub sends a webhook request through ngrok to Jenkins, triggering the pipeline.
 
-| Setting | Value |
-|---|---|
-| Content type | application/json |
-| Event | Push events |
-| Payload URL | ngrok HTTPS endpoint |
-| Endpoint | `/github-webhook/` |
-
-**Note:** With a temporary ngrok URL, the tunnel must be restarted after a reboot, and the GitHub webhook URL must be updated if the endpoint changes.
-
-### 9.5 Webhook Validation
-
-The integration was tested by committing and pushing a change to GitHub.
-
-```bash
-git add .
-git commit -m "test webhook"
-git push origin master
-```
-
-Successful integration was verified through:
-
-- GitHub webhook delivery logs.
-- Jenkins build history.
-- Jenkins pipeline execution logs.
+**Important:** The ngrok URL may change when the tunnel is restarted, depending on the ngrok plan and configuration. If it changes, the GitHub webhook URL must be updated.
 
 ## 10. Deployment to AWS EC2
 
-The application is deployed to a remote Amazon EC2 instance running Linux.
+The application is deployed to an AWS EC2 instance running Docker.
 
-Jenkins uses SSH authentication to execute deployment commands remotely.
+Jenkins connects to the instance using SSH and executes the deployment commands remotely.
 
-### 10.1 SSH Authentication
+### Deployment Requirements
 
-An AWS EC2 SSH key pair was created for the instance.
+The EC2 instance requires:
 
-The private key was stored securely in Jenkins Credentials Manager under the credential ID:
+- A running Linux operating system.
+- Docker installed and available to the SSH user.
+- SSH access enabled.
+- A security group allowing SSH traffic from the Jenkins host's public IP or network path.
+- Inbound access to application port `5000` from the intended clients.
+
+### SSH Authentication
+
+The EC2 SSH private key is stored securely in Jenkins Credentials Manager.
+
+The pipeline references the credential using the ID:
 
 ```text
 server-ssh-key
 ```
 
-The Jenkins SSH Agent plugin makes the private key available during the deployment stage.
+The Jenkins SSH Agent plugin makes the key available during the deployment stage.
 
-### 10.2 Deployment Workflow
+### Container Deployment
 
-The deployment process consists of the following operations:
-
-1. Establish an SSH connection to EC2.
-2. Pull the latest Docker image from Docker Hub.
-3. Stop the existing Flask container.
-4. Remove the previous container.
-5. Start a new container using the updated image.
-
-Example deployment commands:
+The remote deployment commands pull the latest image and replace the running container.
 
 ```bash
 docker pull egamor/jenkins-flask-app:latest
 
 docker stop flask-app || true
-
 docker rm flask-app || true
 
 docker run -d \
@@ -368,137 +317,118 @@ docker run -d \
   egamor/jenkins-flask-app:latest
 ```
 
-The EC2 instance must have Docker installed and running.
-
-The EC2 security group must also allow inbound traffic on the application port from the intended client networks.
+The Flask application is then available through the EC2 public address on port `5000`, provided the application listens on `0.0.0.0` and the EC2 security group allows the traffic.
 
 ## 11. End-to-End Testing and Validation
 
-The complete CI/CD workflow was validated through a GitHub push event.
+The complete CI/CD workflow can be validated by introducing a change to the Flask application and pushing it to GitHub.
 
-### 11.1 Test Procedure
+### Validation Steps
 
-1. Modify the Flask application or its test files.
+1. Modify the Flask application or its tests.
 2. Commit and push the changes to GitHub.
-3. Verify that GitHub sends the webhook event.
-4. Confirm that Jenkins automatically starts a new pipeline execution.
-5. Verify successful dependency installation and automated testing.
-6. Confirm that Jenkins builds and publishes the Docker image.
-7. Verify that Jenkins connects to the EC2 instance and deploys the updated container.
-8. Access the application through the EC2 public address.
+3. Verify that GitHub successfully delivers the webhook.
+4. Confirm that Jenkins starts a new pipeline execution.
+5. Check the source checkout and Python environment setup stages.
+6. Review the pytest results.
+7. Verify that the Docker image is built successfully.
+8. Check that the image is published to Docker Hub.
+9. Confirm that Jenkins successfully connects to the EC2 instance.
+10. Verify that the updated container is running.
 
-### 11.2 Validation Commands
+### Verify the Container on EC2
 
-**Check the Docker container on EC2:**
+Connect to the EC2 instance and execute:
 
 ```bash
-docker ps -a
+docker ps
 ```
 
-**Check container logs:**
+To inspect the container logs:
 
 ```bash
 docker logs flask-app
 ```
 
-**Verify the application endpoint:**
+To verify the published image:
+
+```bash
+docker images
+```
+
+### Application Access
+
+Open the following address in a browser:
 
 ```text
 http://<EC2-PUBLIC-IP>:5000
 ```
 
-### 11.3 Expected Results
-
-| Component | Expected Result |
-|---|---|
-| GitHub webhook | Push event successfully delivered |
-| Jenkins | Pipeline automatically triggered |
-| Python environment | Dependencies installed |
-| pytest | Automated tests executed |
-| Docker build | Image successfully created |
-| Docker Hub | Image successfully published |
-| SSH deployment | EC2 connection established |
-| EC2 container | Updated Flask container running |
-| Application | Accessible through the EC2 public address |
+A successful response confirms that the Flask application is accessible through the deployed Docker container.
 
 ## 12. Security Considerations
 
-The project implements several security-related practices:
+The project uses several mechanisms to manage access and credentials:
 
-- Jenkins credentials are stored in Credentials Manager.
-- Docker Hub authentication uses `--password-stdin`.
-- SSH private keys are managed through Jenkins credentials.
-- The application is packaged in an isolated Docker container.
-- GitHub communicates with Jenkins through an HTTPS tunnel.
+- Docker Hub credentials are stored in Jenkins Credentials Manager.
+- The EC2 SSH private key is stored as a Jenkins SSH credential.
+- The pipeline uses credential bindings instead of hardcoding registry passwords.
+- The EC2 security group controls inbound network access.
 
-For a production deployment, additional improvements are recommended:
+The current implementation is a hands-on demonstration. Additional hardening would be recommended before using this architecture in production.
 
-- Enable SSH host key verification instead of disabling it.
-- Restrict EC2 security group rules to trusted source IP addresses.
-- Avoid exposing the Jenkins management interface publicly.
-- Run the application container as a non-root user.
-- Use AWS Systems Manager Session Manager instead of direct SSH where appropriate.
-- Implement container health checks and deployment rollback procedures.
+In particular:
+
+- Restrict SSH access to trusted source IP addresses.
+- Verify SSH host keys instead of disabling host-key checking.
+- Use a dedicated deployment user with minimum required permissions.
+- Avoid exposing application ports publicly unless required.
+- Use unique image tags for traceable deployments.
+- Configure the pipeline to fail when automated tests fail.
+- Avoid retaining unnecessary registry credentials on the Jenkins agent.
 
 ## 13. Skills Demonstrated
 
-This project demonstrates practical experience in:
+This project demonstrates practical experience with:
 
-- Jenkins Declarative Pipeline development.
-- Continuous Integration and Continuous Deployment.
-- GitHub webhook integration.
-- ngrok tunnelling for local development environments.
-- Python application testing with pytest.
-- Docker image creation and lifecycle management.
-- Docker Hub image publishing.
-- Jenkins credential management.
-- SSH-based remote deployment.
-- AWS EC2 provisioning and application hosting.
-- End-to-end CI/CD workflow automation.
+- Jenkins installation and pipeline configuration.
+- CI/CD automation using Jenkins Declarative Pipelines.
+- GitHub repository integration and webhooks.
+- Secure credential management in Jenkins.
+- Python virtual environments and dependency management.
+- Automated testing using pytest.
+- Docker image creation and container management.
+- Docker Hub authentication and image publishing.
+- AWS EC2 provisioning and remote administration.
+- SSH-based application deployment.
+- Linux command-line operations.
+- Troubleshooting CI/CD and deployment workflows.
 
 ## 14. Future Improvements
 
-Potential improvements to the current implementation include:
+The current implementation provides a working foundation for automated application delivery. Several improvements could make the pipeline more robust and production-ready.
 
-- Replace fixed Docker image tags with dynamic Jenkins build numbers.
-- Restrict production deployment to the main branch.
-- Prevent deployment when automated tests fail.
-- Implement secure SSH host key verification.
-- Introduce Docker image vulnerability scanning.
-- Replace direct SSH deployment with AWS Systems Manager.
-- Integrate Amazon Elastic Container Registry (ECR).
-- Implement application health checks and deployment rollback.
-- Explore blue-green or rolling deployment strategies.
-- Move Jenkins from a local machine to a dedicated cloud-hosted environment.
+| Area | Potential Improvement |
+|---|---|
+| Jenkins | Run Jenkins on a dedicated cloud-hosted server |
+| Testing | Fail the pipeline automatically when tests fail |
+| Docker | Use dynamic image tags based on Jenkins build numbers |
+| Security | Replace disabled SSH host-key checking with verified host keys |
+| Deployment | Replace SSH-based deployment with AWS Systems Manager |
+| Availability | Introduce health checks and deployment rollback |
+| Deployment Strategy | Implement blue-green or rolling deployments |
+| Infrastructure | Provision AWS resources using Terraform |
+| Monitoring | Integrate application and infrastructure monitoring |
 
-## 15. Project Report
+## 15. Detailed Project Report
 
-For additional implementation details, architecture decisions, configuration steps and validation evidence, see:
+For a more detailed explanation of the implementation, configuration, and troubleshooting process, see:
 
-[Project Report](docs/Project_Report.md)
-
----
-
-**Author:** Eric Gamor  
-**Role:** AI / ML | DevOps | Cloud Engineer
-
-**Project:** Automated CI/CD Pipeline Using Jenkins, Docker and AWS EC2
-   * Build a Docker image for the app
-   * Tag it with the build number for traceability
-   * Push to Docker Hub only from the main branch
-
-4. **Deploy**
-
-   * Pull latest Docker image and restart container on server or orchestrator (Kubernetes, ECS, etc.)
+[Project Report – Jenkins CI/CD](docs/Project_Report.md)
 
 ---
 
-## **Step 5: Best Practices**
-
-* Archive test results with `junit` for historical reporting
-* Use `archiveArtifacts` for Python build artifacts if needed
-* Branch-based deploy ensures only main pushes trigger production
-* Keep secrets (DockerHub credentials, API keys) in Jenkins credentials store
-
----
-
+**Project:** Automated CI/CD for a Python Flask Application  
+**CI/CD Platform:** Jenkins  
+**Container Registry:** Docker Hub  
+**Deployment Platform:** Amazon EC2
